@@ -107,13 +107,8 @@ We can divide the application into several parts:
 * ''Access List reading''
 * ''SVN repository reading''
 * ''Reading users & groups from LDAP''
-
-
 ----
-
-
 '''''Access List reading'''''
-
 First of all we need to read the current access list with rights assigned to each directory. From this read information the tree of access rights is built.
 Each node of this tree is the instance of the class '''Node.java''' and contains the following attributes and appropriate methods for work with them:
 * name ''[String]'' - the name of the directory
