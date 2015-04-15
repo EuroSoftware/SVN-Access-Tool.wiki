@@ -111,6 +111,7 @@ We can divide the application into several parts:
 ----
 
 '''''Access List reading'''''
+
 First of all we need to read the current access list with rights assigned to each directory. From this read information the tree of access rights is built.
 Each node of this tree is the instance of the class '''Node.java''' and contains the following attributes and appropriate methods for work with them:
 * name ''[String]'' - the name of the directory
@@ -138,6 +139,7 @@ All trees are stored in a ''HashMap'' that contains SVN name as a key and ''Acce
 ----
 
 ''''' SVN repository reading '''''
+
 It contains a method for SVN connection. Connection uses the authentication information located in ''web.xml'' in the application war file. 
 The other methods are for getting children and checking if the folder in SVN has children or not (this checking slows down the node expanding in the application - each node has to be checked for children because of plus/minus icons in the tree view). 
  
