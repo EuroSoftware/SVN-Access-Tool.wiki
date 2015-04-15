@@ -4,7 +4,7 @@ The new SVN Access tool is a web application. Some old features are removed and 
 * Changes in the access list are protected by authentication that determines who has rights to change the access rights and who doesn’t.
 
 == Release Notes ==
-* [[SVN Access Tool - Release Notes| SVN Access Tool - Release Notes]]
+* [[Release Notes| SVN Access Tool - Release Notes]]
 
 == Configuration ==
 There are three files that need to be configured.
