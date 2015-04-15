@@ -302,7 +302,7 @@ From the version 2.6.1 it is possible to have SVNAccessTool connected to multipl
 == Data Format ==
 
 The meaning of each line is described in 
-[http://amy.es.gk-software.com/repos/Project1/es-student/documents/specifications/SVN_Access_Tool/SVN_Access_Tool.doc specification]
+[https://github.com/EuroSoftware/SVN-Access-Tool/blob/master/doc/SVN_Access_Tool.doc specification]
 
 * access.list
  
@@ -344,4 +344,4 @@ The meaning of each line is described in
 
 == Specification ==
 
-[http://amy.es.gk-software.com/repos/Project1/es-student/documents/specifications/SVN_Access_Tool/SVN_Access_Tool.doc Specification]
+[https://github.com/EuroSoftware/SVN-Access-Tool/blob/master/doc/SVN_Access_Tool.doc Specification]
