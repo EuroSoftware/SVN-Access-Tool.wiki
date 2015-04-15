@@ -291,7 +291,7 @@ There is global settings for mailing where admins set whether or not mails will 
 From the version 2.5.6. a new function is built in. Users can control mailing from SVNAccessTool to their addressees. There is an easy form to control that. Users just select groups/repositories which they want to know about.
 Default settings for all the users is that no mails are sent. To allow sending mails, users have to set it in personal settings.
 
-[[File:PersMailSettings.png]]
+[[https://github.com/EuroSoftware/SVN-Access-Tool/blob/master/wikiImages/PersMailSettings.png]]
 
 === LDAP servers management ===
 
