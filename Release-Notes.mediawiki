@@ -1,0 +1,105 @@
+== Release Notes ==
+
+=== version 2.6.3 ===
+ Updated the access.list generation process. Every root repo now has a "* =" rule to cancel the "* = r" from the "viewsvn" rule.
+ Updated the year in the login window footer to 2014.
+
+=== version 2.6.2 ===
+ Bug with unavailable LDAP server fixed.
+ After change in LDAP noticed, access.list is regenerated.
+ Bug in saving settings to XML file fixed.
+ LDAP queries are now paged. So, no limit on server can't affect downloading data. 
+ Property mailSmtpHost added. 
+ 
+=== version 2.6.1 ===
+ Login with domain + new way to authorization over LDAP.
+ Multiple LDAP support.
+ Window with settings changed.
+ Another file with settings has been added - LDAPSettings.xml. 
+ Mailing changed - way to get address of user. 
+
+=== version 2.5.6 ===
+ New version 2.5.6. For repos where responsible person is not set is shown tool-tip "Responsible person isn't set.".
+ In function "Clean rights" confirmation dialog, note about using and cancel button added. 
+ User personal mail settings added. Each user can modify it.
+
+=== version 2.5.5 ===
+ New version 2.5.5. Bug in saving mail properties fixed. 
+ Now is possible to save change to "0000" state in repository but this state wont be in resultant file.
+
+=== version 2.5.4(3825) ===
+ When user is logged and has no cookie, Clean rights button is disabled. 
+ E-mail address changed from "user@GK-DOMAIN" to "user@gk-software.com". 
+
+=== version 2.5.4(3820) ===
+ Now just successfully sent mails are deleted, unsuccessfully are not. Before, if there was one unsent mail,
+ all mails was sent again - one badly named file caused that mails was sent periodically until hand delete. 
+ In ldap/LDAPChangeControl.java when group haven't rights none email is sent now.
+
+=== version 2.5.4(3818) ===
+ Added Thread to periodical control of changes in LDAP. 
+ To mail/MailChecker.java added Object lock to synchronize saving info from LDAP change control, ACL change control and sending mails. 
+ All that operation are synchronized on lock(monitor).
+
+=== version 2.5.3 ===
+ clear rights function has been added
+ bug in access.list file fixed (if there was group with empty name then access.list file hasn't been rewritten)
+ layout of page has been changed because of new button (clear rights)
+ checkBox "disable inheritance" is shown just to admin users
+
+=== version 2.5.1 ===
+ mail notification
+
+=== version v 2.4.2 ===
+ migration to VAADIN 6.8.8
+ added rights ''*=r'' for ''viewsvn'' root
+
+=== version v 2.4.1 ===
+ migration to VAADIN 6.8.7 - probably the browser cache cleaning is required for correct formatting
+ groups in popup window after click on "ADD GROUPS" are shown in a tree structure
+ speed of directory tree is improved ( directories are checked on SVN for children only if user clicked on "open button" in a tree structure)
+ optimalization and navigation to right row after manualy path selection or after saving
+ tooltip with full name of group/user is shown after moving the mouse on group/user in assigned/inherited rights
+
+=== version v 2.3.2 ===
+ added features to cleaning
+  admin can specify depth of cleaning
+  admin can specify whether directories are checked (then delete from ACL) on SVN or not
+ added rights inheritance free feature (admin can specify groups for which the disable inheritance doesnt apply)
+
+=== version v 2.3.1 ===
+ no popup window after double click on users in inherited rights
+ directories that are not in SVNs are deleted from access list
+ cacade cleaning of an accessList - only for admin
+
+=== version v 2.2.3 ===
+ after double click the group tree is shown, allow filtration by user/group
+ setting responsible person for SVNs in settings, only for admin. Responsible person shown as a tooltip above SVN list.
+ logViewer is not visible only for Admin but also for users with M in the root of SVN or for responsible persons
+
+=== version v 2.2.2 ===
+ locking, locker has the same rights as had default
+
+=== version v 2.2.1 ===
+ locking, locker has rights for every locked node
+ generating access list for viewSvn
+ cookies improvements
+
+=== version 2.1.1 ===
+ Log viewer:
+   preset actual date from to
+   add field Days Ago - default 10 days
+   add radio buttons to choose filter options
+ filter field in choose dialog of users/groups (ordered by count of usage)
+ add favorites, save in cookies - order by count of usage
+ selection of last selected node from previous session after login
+ sorting groups/users alphabetically
+ Dialog for removing of user/group have focus on OK.
+ All dialogs work for Enter/Esc as OK/Cancel.
+ Moving of focus with navigation done from keyboard reload the right column with rights, groups, users
+
+=== version 2.0.1 ===
+ * more nodes rights change allowed
+
+=== version 1.0.1 ===
+ * allows change of rights only in one selected node
