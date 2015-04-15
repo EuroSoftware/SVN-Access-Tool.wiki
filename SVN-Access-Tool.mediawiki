@@ -76,7 +76,7 @@ Used elements:
 * ''mailSuffix'' - If the mail attribute is not set on LDAP the mail in the form of "sAMAccountName@mailSuffix" will be used. 
 
 Example of configuration: 
- <server name="GK-DOMAIN">
+ <server name="DOMAIN">
    <baseGroupsNamespace>ou=Benutzer, dc=DOMAIN</baseGroupsNamespace>
    <baseUserNamespace>ou=Benutzer, dc=DOMAIN</baseUserNamespace>
    <domainName>domain</domainName>
