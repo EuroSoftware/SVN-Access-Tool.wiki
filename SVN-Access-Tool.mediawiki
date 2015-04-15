@@ -137,10 +137,6 @@ An independent tree is build for each SVN repository  (instance of '''AccessTree
 This class also contains methods for adding node to the tree, checking whether the path exists or not, checking rights for node modification and generating the access list.
 
 All trees are stored in a ''HashMap'' that contains SVN name as a key and ''AccessTree'' as a value in the class '''AccessListReader.java'''. This class is the highest layer for the access list reader and it's a singleton. It contains methods for parsing the access list file and building trees and it also reads the special file that contains modification rights for nodes and methods for getting/setting/checking tree from/to HashMap where the trees are stored.
- 
-
-----
-
 
 ''''' SVN repository reading '''''
 
