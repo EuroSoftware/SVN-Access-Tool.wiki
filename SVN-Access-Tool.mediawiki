@@ -141,16 +141,14 @@ All trees are stored in a ''HashMap'' that contains SVN name as a key and ''Acce
 ''''' SVN repository reading '''''
 
 It contains a method for SVN connection. Connection uses the authentication information located in ''web.xml'' in the application war file. 
-The other methods are for getting children and checking if the folder in SVN has children or not (this checking slows down the node expanding in the application - each node has to be checked for children because of plus/minus icons in the tree view). 
- 
-Because SVN repositories are represented on the disc as folders we need to check if the folder is a SVN or not. So there is also a method for that. It decides that folder is a SVN by checking if it contains ''hooks'' folder, this is the fastest way how to find it out. 
+The other methods are for getting children and checking if the folder in SVN has children or not (this checking slows down the node expanding in the application - each node has to be checked for children because of plus/minus icons in the tree view).
+
+Because SVN repositories are represented on the disc as folders we need to check if the folder is a SVN or not. So there is also a method for that. It decides that folder is a SVN by checking if it contains ''hooks'' folder, this is the fastest way how to find it out.
 
 ''Note:''
 The first version of the folder check used connection to all folders. If connection was successful folder was marked as a SVN. But it doesn't work for empty repositories (only on Unix system, on Windows it works fine).
 
-
 ----
-
 
 ''''' Reading users & groups from LDAP'''''
 
@@ -173,13 +171,14 @@ Example: (we have a parent_group assigned to some directory but the access list 
  @child_group_2 = user_4@DOMAIN
 
 === Business Layer ===
-Singleton class '''ViewInformation.java''' is an interface above the ''Data Layer''. It creates the instances of the classes on Data Layer and contains methods for reloading them and working with them on higher abstraction levels. Most of the methods are same like the methods in the classes on the ''Data Layer'' but there are some new or more complex methods. 
 
-For example the method ''getRepositories()'' finds out if there are some new repositories on the disk and if so a new access tree is created. 
+Singleton class '''ViewInformation.java''' is an interface above the ''Data Layer''. It creates the instances of the classes on Data Layer and contains methods for reloading them and working with them on higher abstraction levels. Most of the methods are same like the methods in the classes on the ''Data Layer'' but there are some new or more complex methods.
+
+For example the method ''getRepositories()'' finds out if there are some new repositories on the disk and if so a new access tree is created.
 
 Also the method ''getChildren()'' of this class gets the children of the node from the SVN and checks if the children are in the access tree. If they are not the new node is created in the tree on the appropriate path.
 
-Method ''getInehritedUsersWithRights(String repoPath, String fullpath)'' for example provides inherited rights for the given node on the given path (likewise getInehritedGroupsWithRights(...)). 
+Method ''getInehritedUsersWithRights(String repoPath, String fullpath)'' for example provides inherited rights for the given node on the given path (likewise getInehritedGroupsWithRights(...)).
 
 The most important method is for updating rights for nodes in the access tree according to the user requirements given by the class '''Changes.java'''.
 
@@ -212,31 +211,31 @@ There are also methods for checking timestamps for mutual exclusion, cleaning ch
 
 For the graphic interface we are using the Vaadin framework. There are several classes representing the individual Vaadin components.
 
-For login we are using simple TextField and PasswordField and data entered by the user is verified by the class '''Authentization.java''' which checks the login and password on the LDAP. After successful login the instance of ''MainApplicationWindow.java'' is created. 
+For login we are using simple TextField and PasswordField and data entered by the user is verified by the class '''Authentization.java''' which checks the login and password on the LDAP. After successful login the instance of ''MainApplicationWindow.java'' is created.
 
 This class creates all the Vaadin components and fills them with appropriate data.
 
 ====Important components====
+
 '''TreeTable''' implemented in the '''DirectoriesTreeTable.java''':
 This component extends the class ''BeanItemContainer<Node>'' and implements the ''Hierarchical'' interface. 
 * It is important to show only the directories that are in the SVN thus this component has to be synchronized with the SVN all the time - '''Time consuming'''.
-* For every directory we need to check the SVN whether or not it has some child directories to properly show the expand icons. Also we have to add the memory directories that have no rights to the tree of nodes. 
+* For every directory we need to check the SVN whether or not it has some child directories to properly show the expand icons. Also we have to add the memory directories that have no rights to the tree of nodes.
 
 * The optimalization is based on the fact that we do not need to check all the visible directories every time (for each click on the directory) but only the ones which were not checked before. Unfortunately we need to check the SVN every time we do the expand event because of the directory synchronization. 
 ** So for the first access the loading of the tree is longer. As there is only one tree in the memory, the second (and all other) access is much faster for all users.
 
-
 '''GroupTreeTable''' implemented in '''GroupTreeTable.java''':
 This component inherits from the same classes as the '''TreeTable''' component. 
 * It is used in two cases.
-** '''Add Groups''' action - the tree of all groups is shown. 
+** '''Add Groups''' action - the tree of all groups is shown.
 
 ** '''Show group members''' - after double click on a group in the inherited rights, or in the current rights, the tree of groups is shown. The root group is the group we clicked on and it is not displayed. In the groups are also hierarchically shown the users. It is also possible to search for specific user/group and show its hierarchy.
-
 
 ----
 
 === Cleaning procedure ===
+
 This procedure browses all the directories and for each directory the following points are done:
 
 * First the groups that do not exist are removed
@@ -252,6 +251,7 @@ This procedure browses all the directories and for each directory the following 
 Deleted entries are logged into the file '''cleaner.log'''
 
 === Locking procedure ===
+
 * Users who have '''W''' or '''M''' rights can lock the directories (and their subdirectories).
 * Only the user who did the lock or a user with higher privilege has the right to unlock the locked directories.
 * Only the user who did the lock has the write rights to the locked directory
@@ -268,29 +268,38 @@ Deleted entries are logged into the file '''cleaner.log'''
 * The list of '''all locked directories''' the user can '''unlock''' is available in the table under ''Locks'' button on top panel.
 
 === Clean rights procedure ===
+
 * Only user who has '''M''' rights can call the clear rights procedure for the tree of folders.
 * All selected rights will be deleted for all users on all folders in the tree.
 * Users with no rights will be deleted.
 * The user who calls the clean rights procedure is not affected.
 
 === LDAP changes control ===
+
 From the version 2.5.4 a new function is built in. It is a thread which checks if some changes happened in LDAP. It checks if a user has been added or removed to/from a group. If so and if the group is SVN significant (has rights for some SVN repository) then is an email sent to the affected person in the case that the user allowed it.
 
 === Mailing ===
+
 SVN Access Tool is able to send mails about changes on SVN or LDAP. 
+
 ==== Global mail settings ====
+
 There is global settings for mailing where admins set whether or not mails will be sent. There is one global flag ON/OFF and individual settings for each repository. These settings just set whether or not users are allowed to get messages from repositories. The mail is really sent just when the user allows it in personal mail settings. 
+
 ==== Personal mail settings ====
+
 From the version 2.5.6. a new function is built in. Users can control mailing from SVNAccessTool to their addressees. There is an easy form to control that. Users just select groups/repositories which they want to know about.
 Default settings for all the users is that no mails are sent. To allow sending mails, users have to set it in personal settings.
 
 [[File:PersMailSettings.png]]
 
 === LDAP servers management ===
+
 From the version 2.6.1 it is possible to have SVNAccessTool connected to multiple LDAPs and get information from all of them. The list of the servers is stored in the XML file LDAPSettings.xml described above. It is possible to manage it in SVNAccessTool in the settings window.
 [[File:LDAPSettings.png]]
 
 == Data Format ==
+
 The meaning of each line is described in 
 [http://amy.es.gk-software.com/repos/Project1/es-student/documents/specifications/SVN_Access_Tool/SVN_Access_Tool.doc specification]
 
@@ -330,14 +339,8 @@ The meaning of each line is described in
  user_3@DOMAIN = r
  @child_group_2@DOMAIN = r
 
-
 * The access list with modification rights has the same structure but contains an additional flag '''"m"''' to the existing '''"r"''' and '''"w"''' flags.
 
 == Specification ==
 
 [http://amy.es.gk-software.com/repos/Project1/es-student/documents/specifications/SVN_Access_Tool/SVN_Access_Tool.doc Specification]
-
-== SVN Location ==
-
-http://amy.es.gk-software.com/repos/Project1/es-student/development/projects/SVNAccessTool/trunk
-
