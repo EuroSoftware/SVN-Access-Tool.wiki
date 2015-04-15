@@ -1,0 +1,347 @@
+== About ==
+The new SVN Access tool is a web application. Some old features are removed and new functionality is added. The main differences to the old system are:
+* The tool contains user friendly GUI for editing the access rights to SVN.
+* Changes in the access list are protected by authentication that determines who has rights to change the access rights and who doesn’t.
+
+== Release Notes ==
+* [[SVN Access Tool - Release Notes| SVN Access Tool - Release Notes]]
+
+== Configuration ==
+There are three files that need to be configured.
+
+* ''WEB-INF/web.xml'' - configuration file with access to SVN
+* ''properties.properties'' - file defined on a path specified in the previous (web.xml) file.
+* ''LDAPSettings.xml'' - file defined on a path specified in the previous (web.xml) file.
+
+=== WEB-INF/web.xml ===
+ <context-param>
+   <description>Properties path</description>
+   <param-name>properties</param-name>
+   <param-value>''path to properties file''</param-value>
+ </context-param>
+ <context-param>
+   <description>Modify list path</description>
+   <param-name>modifyList</param-name>
+   <param-value>''path to file where the modify rights are stored''</param-value>
+ </context-param>
+ <context-param>
+   <description>Login for SVN</description>
+   <param-name>loginSVN</param-name>
+   <param-value>* ''login to svn''</param-value>
+ </context-param>
+ <context-param>
+   <description>Password for SVN</description>
+   <param-name>passwordSVN</param-name>
+   <param-value>* ''password to svn''</param-value>
+ </context-param>
+
+'''Note:''' * - optional parameter
+
+=== properties.properties ===
+This file has Java properties format and contains following constants.
+* ''repoRoot'' - the path to the repository, starts with access protocol (file or http)
+* ''backupFolder'' - the path where the older access lists are stored after modification
+* ''checkInterval [min]'' - new data are downloaded from LDAP after this timeout and if there are some changes a new access.list is generated
+* ''aclLocation'' - the location of the access list file
+* ''labelReplace'' - temporary variable that describes with what the '''*=''' will be replaced
+* ''timeout [min]'' - user is logged out after this timeout
+* ''tcs'' - specifies users with admin rights (the semicolon is used as a separator) 
+* ''cookieExp  [hour]'' - cookie expiration timeout 
+* ''inheritance_free'' - specifies groups for inheritance free function
+
+Example of configuration:
+ repoRoot=file\:///C\://SVNAccessTool
+ backupFolder=C\:/SVNAccessTool/backup
+ checkInterval=10
+ aclLocation=C\://SVNAccessTool//access1.list
+ labelReplace=* \= r 
+ timeout=10
+ cookieExp=240
+ tcs=chuck@DOMAIN;norris@DOMAIN;admin@DOMAIN;
+ inheritance_free=@test_group1;@test_group2;
+
+=== LDAPSettings.xml ===
+This file is in xml format and is necessary for correct functioning of the SVN Access Tool.
+Used elements:
+* ''domainServer'' - the name of the server for LDAP access
+* ''port'' - the port of the server for LDAP access
+* ''domainName'' - the name of the domain for obtaining all server names for LDAP (if the specified one is inaccessible) 
+* ''userSearchFilter'' - the user search filter for LDAP
+* ''baseUserNamespace'' - the namespace for LDAP
+* ''groupSearchFilter'' - the group search filter for LDAP
+* ''baseGroupsNamespace'' - the namespace of groups for LDAP
+* ''userNameAttribute'' - the attribute of user name for LDAP
+* ''login'' - the user login. Used in the case that the server has no support for anonymous access to LDAP. It should be distingushed name.
+* ''password'' - the user password
+* ''mailSuffix'' - If the mail attribute is not set on LDAP the mail in the form of "sAMAccountName@mailSuffix" will be used. 
+
+Example of configuration: 
+ <server name="GK-DOMAIN">
+   <baseGroupsNamespace>ou=Benutzer, dc=DOMAIN</baseGroupsNamespace>
+   <baseUserNamespace>ou=Benutzer, dc=DOMAIN</baseUserNamespace>
+   <domainName>domain</domainName>
+   <domainServer>server.domain</domainServer>
+   <groupSearchFilter>objectClass=group</groupSearchFilter>
+   <login></login>
+   <password></password>
+   <mailSuffix>@mail.com</mailSuffix>
+   <port>389</port>
+   <userNameAttribute>sAMAccountName</userNameAttribute>
+   <userSearchFilter>objectClass=user</userSearchFilter>
+ </server>
+
+== Installation ==
+After you configure the application just copy the ''war'' file to the Apache Tomcat ''webapps'' folder and when the Tomcat is running the application should be accessible on 
+ http: //server:port/SVNAccessTool-war/svnaccess
+
+If you are logged in and you have administration rights the 
+ http: //server:port/SVNAccessTool-war/LogReader
+address is accessible to you. There you can find changes that were made in the access list and by whom. This servlet allows you to filter time and also allows you to search for specific text in the logs.
+
+== Description ==
+
+=== Data Layer ===
+'''* NOTE''' - if we are talking about '''node/s''' we are thinking '''directory/ies'''. Nodes are stored in memory and directories are on the disc.
+
+We can divide the application into several parts: 
+* ''Access List reading''
+* ''SVN repository reading''
+* ''Reading users & groups from LDAP''
+
+
+----
+
+
+'''''Access List reading'''''
+
+First of all we need to read the current access list with rights assigned to each directory. From this read information the tree of access rights is built.
+Each node of this tree is the instance of the class '''Node.java''' and contains the following attributes and appropriate methods for work with them:
+* name ''[String]'' - the name of the directory
+* svn ''[String]'' - is filled only for the root (to safe memory)
+* groups ''[HashMap<Strings, Rights>]'' - the map of all groups for the current node
+* users ''[HashMap<Strings, Rights>]'' - the map of all users for the current node
+* children ''[List<Node>]'' - the list of subdirectories
+* parent ''[Node]'' - the pointer to parent Node
+* inheritance ''[Boolean]'' - true if the rights are inherited from parent nodes
+* timestamp ''[long]'' - the changed time (last save time)
+* responsiblePerson [String] - the person who is responsible for the current node (shown as a tool tip above the SVNs)
+* personLocked [String] - the person who locked the directory
+* locked [Boolean] - true if the directory is locked
+* changes [Changes] - the list of all the changes in the case of locked directory
+* checkOnSVN [Boolean] - true if the directory was already checked on the SVN. The directory is checked on the SVN when the user expands the parent node. This operation saves a lot of time during the build of the tree of directories.
+
+The class '''Rights.java''' contains only three boolean values for three types of changes (read, write, modify) and methods for working with them. 
+
+An independent tree is build for each SVN repository  (instance of '''AccessTree.java''').
+
+This class also contains methods for adding node to the tree, checking whether the path exists or not, checking rights for node modification and generating the access list.
+
+All trees are stored in a ''HashMap'' that contains SVN name as a key and ''AccessTree'' as a value in the class '''AccessListReader.java'''. This class is the highest layer for the access list reader and it's a singleton. It contains methods for parsing the access list file and building trees and it also reads the special file that contains modification rights for nodes and methods for getting/setting/checking tree from/to HashMap where the trees are stored.
+ 
+
+----
+
+
+''''' SVN repository reading '''''
+
+It contains a method for SVN connection. Connection uses the authentication information located in ''web.xml'' in the application war file. 
+The other methods are for getting children and checking if the folder in SVN has children or not (this checking slows down the node expanding in the application - each node has to be checked for children because of plus/minus icons in the tree view). 
+ 
+Because SVN repositories are represented on the disc as folders we need to check if the folder is a SVN or not. So there is also a method for that. It decides that folder is a SVN by checking if it contains ''hooks'' folder, this is the fastest way how to find it out. 
+
+''Note:''
+The first version of the folder check used connection to all folders. If connection was successful folder was marked as a SVN. But it doesn't work for empty repositories (only on Unix system, on Windows it works fine).
+
+
+----
+
+
+''''' Reading users & groups from LDAP'''''
+
+The class for LDAP access is named '''LDAPAccess.java''' and it is inherited from Thread because we need to periodically check the information from LDAP for changes.  It has several methods for work with LDAP. The run() method creates ''HashSet<String>'' of users & groups and ''HashMap<String,Set<String>>'' where key is a group and ''Set'' is a ''HashSet'' of users belonging to group in every loop. From the ''HashMap'' is generated the header of the access list with group & user specification.
+
+The constants for LDAP connection are taken from the configuration file specified in ''pom.xml''. The content of this file is described in the chapter '''Configuration'''.
+
+The next step is to read all groups and users and fill up the appropriate sets & maps. Another thing we need to do is to solve inheritance of groups in LDAP. We add the child groups to the list of users in ''HashMap'' in a form with ''@'' (e.g. @child_group).
+
+Example of one item in HashMap (key = parent_group):
+ parent_group = @child_group_1, @child_group_2, user_1@DOMAIN, user_2@DOMAIN
+
+The last step is to check if the data is changed. If it is the new access list is generated and thread changes the state to sleeping for specific time.
+
+The highest layer for LDAP is a singleton class called '''LdapProvider.java''' which provides higher abstraction. It contains methods for getting the list of users, groups and users for a specific group. It also contains methods for reloading data, generating the header of the access list and methods for ensuring the inheritance of groups.
+
+Example: (we have a parent_group assigned to some directory but the access list has to also contain a full list of its child groups):
+ parent_group = @child_group_1, @child_group_2, user_1@DOMAIN, user_2@DOMAIN
+ @child_group_1 = user_3@DOMAIN
+ @child_group_2 = user_4@DOMAIN
+
+=== Business Layer ===
+Singleton class '''ViewInformation.java''' is an interface above the ''Data Layer''. It creates the instances of the classes on Data Layer and contains methods for reloading them and working with them on higher abstraction levels. Most of the methods are same like the methods in the classes on the ''Data Layer'' but there are some new or more complex methods. 
+
+For example the method ''getRepositories()'' finds out if there are some new repositories on the disk and if so a new access tree is created. 
+
+Also the method ''getChildren()'' of this class gets the children of the node from the SVN and checks if the children are in the access tree. If they are not the new node is created in the tree on the appropriate path.
+
+Method ''getInehritedUsersWithRights(String repoPath, String fullpath)'' for example provides inherited rights for the given node on the given path (likewise getInehritedGroupsWithRights(...)). 
+
+The most important method is for updating rights for nodes in the access tree according to the user requirements given by the class '''Changes.java'''.
+
+Class '''Changes.java''' represents the changes done by the user for the selected node. It contains: 
+* userChanges ''HashMap<String, Change>'' for user changes, key = user name
+* groupChanges ''HashMap<String, Change>''  for group changes, key = group name
+* inheritance ''boolean'' the flag for disabling inheritance
+* nodePath ''List<Node>'' contains full path to the root
+* ''and methods for adding, removing, updating and working with these variables''
+
+Class '''Change.java''' contains more detailed information about the performed change. 
+There are three types of changes. User or group can be:
+* ADDED
+* REMOVED
+* UPDATED
+and together with this information there are associated rights. But the rights do not represent the final rights only the made changes.
+
+For example
+ ''' user_1 = rw'''   & the performed change is ''' UPDATE = true, false, true'''
+  ''the final rights after saving will be''
+ ''' user_1 = wm'''
+
+On this layer there is also a class called '''Control.java''' which is used as an interface between this layer and the ''View Layer''. It provides more complex methods for Vaadin components. It is created for every logged user. Beside the information about the user it contains also the instance of the class ViewInformation and a HashMap<String, changes> where the key is the path to the node in the form 
+ svnName:fullPath
+and the value is an object containing all the changes for the node on the path determined by the key.
+
+There are also methods for checking timestamps for mutual exclusion, cleaning changes, updating timestamps in GUI components after saving and methods for updating, adding and removing changes in/from the hashMap of changes.
+
+=== View Layer ===
+
+For the graphic interface we are using the Vaadin framework. There are several classes representing the individual Vaadin components.
+
+For login we are using simple TextField and PasswordField and data entered by the user is verified by the class '''Authentization.java''' which checks the login and password on the LDAP. After successful login the instance of ''MainApplicationWindow.java'' is created. 
+
+This class creates all the Vaadin components and fills them with appropriate data.
+
+====Important components====
+'''TreeTable''' implemented in the '''DirectoriesTreeTable.java''':
+This component extends the class ''BeanItemContainer<Node>'' and implements the ''Hierarchical'' interface. 
+* It is important to show only the directories that are in the SVN thus this component has to be synchronized with the SVN all the time - '''Time consuming'''.
+* For every directory we need to check the SVN whether or not it has some child directories to properly show the expand icons. Also we have to add the memory directories that have no rights to the tree of nodes. 
+
+* The optimalization is based on the fact that we do not need to check all the visible directories every time (for each click on the directory) but only the ones which were not checked before. Unfortunately we need to check the SVN every time we do the expand event because of the directory synchronization. 
+** So for the first access the loading of the tree is longer. As there is only one tree in the memory, the second (and all other) access is much faster for all users.
+
+
+'''GroupTreeTable''' implemented in '''GroupTreeTable.java''':
+This component inherits from the same classes as the '''TreeTable''' component. 
+* It is used in two cases.
+** '''Add Groups''' action - the tree of all groups is shown. 
+
+** '''Show group members''' - after double click on a group in the inherited rights, or in the current rights, the tree of groups is shown. The root group is the group we clicked on and it is not displayed. In the groups are also hierarchically shown the users. It is also possible to search for specific user/group and show its hierarchy.
+
+
+----
+
+=== Cleaning procedure ===
+This procedure browses all the directories and for each directory the following points are done:
+
+* First the groups that do not exist are removed
+* Then the users that do not work in the company are removed
+* Next we are checking each group assigned to an actual directory if its parent group is between assigned groups. If such group exists and has the same rights the child group (the controlled one) is removed.
+** If there is no such group we are checking between rights from the parent directory. In the case we found such group we are checking the rights again.
+** This action repeats until the root or the inheritance disabling are achieved or the group is deleted.
+* As the last step, the user from assigned users that has the same rights as the group containing the user is checked.
+** If there is a group the user is removed (duplicate rights)
+** Otherwise we are checking parent directory. First we check between users in the parent directory and if there is no such user then we check again between groups. In the case of an existing user the user is removed only if the rights are the same.
+** This action is again repeated until the root or the inheritance disabling are achieved or the user is deleted.
+
+Deleted entries are logged into the file '''cleaner.log'''
+
+=== Locking procedure ===
+* Users who have '''W''' or '''M''' rights can lock the directories (and their subdirectories).
+* Only the user who did the lock or a user with higher privilege has the right to unlock the locked directories.
+* Only the user who did the lock has the write rights to the locked directory
+* When user locks a particular directory he is the only one who can manage it. No modifications of rights even for users with M and administrator rights are allowed.
+* All '''W''' rights for the locked directory and all subdirectories are deleted, change of state is saved to Modification file in a form of a comment in the following format (for unlocking) :
+  [svn:/path] 
+  # lockedBy = testuser   ''// user who locked the directory''
+  # inh                   ''// if the disable inheritance was changed'' 
+  # *,w,UPDATED           ''// what rights were updated''
+  # @group1,rw,ADDED      ''// what rights were added''
+  # @group2,w,UPDATED
+* After the lock the users/groups should have the same rights as they had before (only without '''W''' rights). Because the lock checks the disable ''inheritance checkbox'' we have to manually add users/groups that had the rights inherited from parent directories before the lock. These manually added users/groups are removed when the unlock is done also manually checked ''inheritance checkbox'' is unchecked.
+
+* The list of '''all locked directories''' the user can '''unlock''' is available in the table under ''Locks'' button on top panel.
+
+=== Clean rights procedure ===
+* Only user who has '''M''' rights can call the clear rights procedure for the tree of folders.
+* All selected rights will be deleted for all users on all folders in the tree.
+* Users with no rights will be deleted.
+* The user who calls the clean rights procedure is not affected.
+
+=== LDAP changes control ===
+From the version 2.5.4 a new function is built in. It is a thread which checks if some changes happened in LDAP. It checks if a user has been added or removed to/from a group. If so and if the group is SVN significant (has rights for some SVN repository) then is an email sent to the affected person in the case that the user allowed it.
+
+=== Mailing ===
+SVN Access Tool is able to send mails about changes on SVN or LDAP. 
+==== Global mail settings ====
+There is global settings for mailing where admins set whether or not mails will be sent. There is one global flag ON/OFF and individual settings for each repository. These settings just set whether or not users are allowed to get messages from repositories. The mail is really sent just when the user allows it in personal mail settings. 
+==== Personal mail settings ====
+From the version 2.5.6. a new function is built in. Users can control mailing from SVNAccessTool to their addressees. There is an easy form to control that. Users just select groups/repositories which they want to know about.
+Default settings for all the users is that no mails are sent. To allow sending mails, users have to set it in personal settings.
+
+[[File:PersMailSettings.png]]
+
+=== LDAP servers management ===
+From the version 2.6.1 it is possible to have SVNAccessTool connected to multiple LDAPs and get information from all of them. The list of the servers is stored in the XML file LDAPSettings.xml described above. It is possible to manage it in SVNAccessTool in the settings window.
+[[File:LDAPSettings.png]]
+
+== Data Format ==
+The meaning of each line is described in 
+[http://amy.es.gk-software.com/repos/Project1/es-student/documents/specifications/SVN_Access_Tool/SVN_Access_Tool.doc specification]
+
+* access.list
+ 
+ parent_group = @child_group_1, @child_group_2, user_1@DOMAIN, user_2@DOMAIN
+ @child_group_1 = user_3@DOMAIN
+ @child_group_2 = user_4@DOMAIN
+ 
+ [svn:/]
+ * = r
+ user_2@DOMAIN = r
+ 
+ [svn:/folder1] 
+ @parent_group = rw
+ user_2@DOMAIN = rw
+ user_1@DOMAIN = r
+ * = r 
+ 
+ [svn:/folder1/folder2]
+ user_3@DOMAIN = rw
+ @child_group_2@DOMAIN = rw
+ 
+ #viewSvn Access list 
+ 
+ [viewsvn:/svn]
+ * = r
+ user_2@DOMAIN = r
+ 
+ [viewsvn:/svn/folder1] 
+ @parent_group = r
+ user_2@DOMAIN = r
+ user_1@DOMAIN = r
+ * = r 
+ 
+ [viewsvn:/svn/folder1/folder2]
+ user_3@DOMAIN = r
+ @child_group_2@DOMAIN = r
+
+
+* The access list with modification rights has the same structure but contains an additional flag '''"m"''' to the existing '''"r"''' and '''"w"''' flags.
+
+== Specification ==
+
+[http://amy.es.gk-software.com/repos/Project1/es-student/documents/specifications/SVN_Access_Tool/SVN_Access_Tool.doc Specification]
+
+== SVN Location ==
+
+http://amy.es.gk-software.com/repos/Project1/es-student/development/projects/SVNAccessTool/trunk
+
